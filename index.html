@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+<title>Zubair Medicine Company - Invoice</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0a3d62">
+<style>
+  :root{
+    --ink:#111;
+    --blue:#1a3fa8;
+    --red:#b3141c;
+    --border:#000;
+    --panelbg:#f4f6fb;
+    --accent:#0a3d62;
+  }
+  *{box-sizing:border-box;}
+  body{
+    font-family:"Times New Roman", Georgia, serif;
+    background:#dfe4ee;
+    margin:0;
+    padding:20px;
+    color:var(--ink);
+  }
+  .app-shell{
+    max-width:1000px;
+    margin:0 auto;
+  }
+  /* ---------- Toolbar (non-printable app controls) ---------- */
+  .toolbar{
+    font-family: Arial, sans-serif;
+    background:var(--accent);
+    color:#fff;
+    padding:14px 18px;
+    border-radius:10px 10px 0 0;
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px;
+    align-items:center;
+    justify-content:space-between;
+  }
+  .toolbar h1{font-size:16px;margin:0;font-weight:600;letter-spacing:.3px;}
+  .toolbar .btns{display:flex;gap:8px;flex-wrap:wrap;}
+  button{
+    font-family:Arial, sans-serif;
+    cursor:pointer;
+    border:none;
+    border-radius:6px;
+    padding:8px 14px;
+    font-size:13px;
+    font-weight:600;
+    background:#fff;
+    color:var(--accent);
+  }
+  button.secondary{background:rgba(255,255,255,.15);color:#fff;}
+  button.danger{background:#e0433a;color:#fff;}
+  button:active{transform:translateY(1px);}
+
+  .panel{
+    font-family:Arial, sans-serif;
+    background:var(--panelbg);
+    padding:14px 18px;
+    border-bottom:1px solid #ccc;
+  }
+  .panel h2{font-size:13px;text-transform:uppercase;letter-spacing:.5px;color:var(--accent);margin:0 0 10px;}
+  .grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+    gap:8px 12px;
+  }
+  .field label{
+    display:block;
+    font-size:11px;
+    color:#555;
+    margin-bottom:2px;
+  }
+  .field input, .field select{
+    width:100%;
+    padding:6px 7px;
+    font-size:13px;
+    border:1px solid #b7c0d0;
+    border-radius:5px;
+    font-family:Arial,sans-serif;
+  }
+  table.items-edit{width:100%;border-collapse:collapse;margin-top:10px;font-family:Arial,sans-serif;font-size:12px;}
+  table.items-edit th{background:#e4e9f5;padding:6px 4px;font-size:11px;text-align:left;}
+  table.items-edit td{padding:3px 4px;}
+  table.items-edit input{width:100%;padding:5px;font-size:12px;border:1px solid #b7c0d0;border-radius:4px;}
+  table.items-edit input.narrow{width:60px;}
+  .rowbtn{background:#e0433a;color:#fff;border-radius:4px;padding:4px 8px;font-size:11px;}
+  .addrow{background:var(--accent);color:#fff;margin-top:8px;}
+  .saved-list{font-family:Arial,sans-serif;font-size:12px;max-height:130px;overflow:auto;background:#fff;border:1px solid #ccc;border-radius:6px;padding:6px;}
+  .saved-list div{padding:4px 6px;border-bottom:1px solid #eee;display:flex;justify-content:space-between;align-items:center;}
+  .saved-list button{padding:3px 8px;font-size:11px;}
+
+  /* ---------- Invoice sheet (the exact replica) ---------- */
+  .sheet{
+    background:#fff;
+    padding:26px 34px;
+    border:1px solid #999;
+    font-family:Arial, Helvetica, sans-serif;
+  }
+  .headrow{display:flex;justify-content:space-between;align-items:flex-start;}
+  .headrow .qrs{display:flex;gap:6px;}
+  .qrbox{width:52px;height:52px;
+    background-image:
+      conic-gradient(#000 90deg, #fff 0 180deg, #000 0 270deg, #fff 0);
+    background-size:6px 6px;
+    border:1px solid #000;
+  }
+  .titleblock{flex:1;text-align:center;}
+  .titleblock .company{
+    font-family:"Times New Roman", Georgia, serif;
+    font-size:26px;font-style:italic;font-weight:bold;color:var(--blue);
+    letter-spacing:.5px;
+  }
+  .titleblock .addr{font-size:11px;font-weight:bold;}
+  .titleblock .ph{font-size:11px;font-weight:bold;}
+  .titleblock .invword{
+    font-family:"Times New Roman", Georgia, serif;
+    font-size:15px;letter-spacing:6px;font-weight:bold;margin-top:4px;
+  }
+
+  .metatop{display:grid;grid-template-columns:1fr 1fr 1fr;grid-template-rows:auto auto auto;font-size:12px;margin-top:8px;column-gap:6px;}
+  .msblock{line-height:1.5;grid-column:1;grid-row:1;}
+  .msblock b{display:inline-block;min-width:70px;}
+  .metaright{text-align:right;line-height:1.6;grid-column:3;grid-row:1;}
+  .metaright span.label{display:inline-block;min-width:80px;text-align:left;}
+
+  .taxrow{display:contents;font-size:11.5px;}
+  .taxrow .tx1{grid-column:1;font-size:11.5px;line-height:1.6;padding-top:3px;margin-top:6px;}
+  .taxrow .tx2{grid-column:2;font-size:11.5px;line-height:1.6;padding-top:3px;margin-top:6px;}
+  .taxrow .tx3{grid-column:3;font-size:12px;line-height:1.6;text-align:right;padding-top:3px;margin-top:6px;}
+  .taxrow .tx3 span.label{display:inline-block;min-width:80px;text-align:left;}
+  .taxrow .tx1, .taxrow .tx2, .taxrow .tx3{grid-row:2;}
+  .taxrow .row2{grid-row:3;}
+
+  table.itemstbl{width:100%;border-collapse:collapse;margin-top:6px;font-size:11.5px;}
+  table.itemstbl th{border-bottom:1px solid #000;padding:3px 3px;text-align:center;font-size:10.5px;}
+  table.itemstbl td{padding:2px 3px;text-align:center;}
+  table.itemstbl td.itemname{text-align:left;}
+  table.itemstbl tfoot td{border-top:1px solid #000;font-weight:bold;}
+  .totalline{font-weight:bold;color:var(--blue);}
+
+  .netvalue{display:flex;justify-content:flex-end;font-size:12.5px;font-weight:bold;margin-top:6px;gap:20px;}
+  .amtwords{font-size:12px;margin-top:6px;border-top:1px solid #000;padding-top:4px;}
+
+  .warranty{font-size:10px;margin-top:14px;line-height:1.45;}
+  .warranty b{font-weight:bold;}
+  .urdu{direction:rtl;font-size:13px;margin-top:10px;text-align:center;font-family:"Noto Nastaliq Urdu","Jameel Noori Nastaleeq",serif;}
+
+  .signrow{display:flex;justify-content:space-between;margin-top:26px;font-size:11px;}
+  .signrow .sig{text-align:center;}
+  .sig .line{border-top:1px solid #000;margin-top:30px;padding-top:3px;width:140px;}
+  .forco{text-align:right;font-size:11px;font-weight:bold;}
+  .lastpage{font-size:9px;color:#555;margin-top:20px;}
+  .watermark{font-size:9px;color:#888;text-align:center;margin-top:10px;}
+
+  @media print{
+    body{background:#fff;padding:0;}
+    .toolbar,.panel{display:none !important;}
+    .sheet{border:none;padding:10mm;}
+    @page{size:A4;margin:8mm;}
+  }
+  @media (max-width:640px){
+    .headrow{flex-direction:column;align-items:center;text-align:center;}
+    .metatop{flex-direction:column;gap:8px;}
+    .metaright{text-align:left;}
+    table.itemstbl{font-size:9.5px;}
+  }
+</style>
+</head>
+<body>
+<div class="app-shell">
+
+  <div class="toolbar">
+    <h1>Zubair Medicine Co. — Invoice Generator</h1>
+    <div class="btns">
+      <button id="newBtn">+ New Invoice</button>
+      <button class="secondary" id="printBtn">🖨 Print / Save PDF</button>
+      <button class="danger" id="clearBtn">Clear Form</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Invoice Details</h2>
+    <div class="grid">
+      <div class="field"><label>Inv. No.</label><input id="invNo" type="text"></div>
+      <div class="field"><label>Inv. Date</label><input id="invDate" type="date"></div>
+      <div class="field"><label>Page No.</label><input id="pageNo" type="text" value="1 of 1"></div>
+      <div class="field"><label>Salesman</label><input id="salesman" type="text" value="36"></div>
+      <div class="field"><label>Sale Type</label><input id="saleType" type="text" value="1 Supply Sale"></div>
+    </div>
+
+    <h2 style="margin-top:14px;">Customer (M/S)</h2>
+    <div class="grid">
+      <div class="field"><label>Customer Code</label><input id="custCode" type="text" placeholder="009-0024"></div>
+      <div class="field"><label>Customer Name</label><input id="custName" type="text" placeholder="DR IRFAN SB"></div>
+      <div class="field"><label>Address</label><input id="custAddr" type="text" placeholder="KOT LADHA"></div>
+      <div class="field"><label>Phone</label><input id="custPhone" type="text" placeholder="0300 7412497"></div>
+      <div class="field"><label>Sale Tax No.</label><input id="custSTN" type="text"></div>
+      <div class="field"><label>CNIC No.</label><input id="custCNIC" type="text"></div>
+      <div class="field"><label>NTN No.</label><input id="custNTN" type="text"></div>
+      <div class="field"><label>Licence No.</label><input id="custLic" type="text"></div>
+    </div>
+
+    <h2 style="margin-top:14px;">Items</h2>
+    <table class="items-edit" id="itemsEdit">
+      <thead>
+        <tr>
+          <th>Qty</th><th>Bonus</th><th>Name of Item</th><th>Packing</th><th>Batch No.</th><th>Exp. Date</th><th>Rate</th><th>Dis.%</th><th></th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+    <button class="addrow" id="addRow">+ Add Item</button>
+
+    <h2 style="margin-top:14px;">Saved Invoices</h2>
+    <div class="saved-list" id="savedList"><div style="color:#888;">No saved invoices yet.</div></div>
+  </div>
+
+  <div class="sheet" id="sheet">
+    <div class="headrow">
+      <div class="qrs" style="visibility:hidden;"><div class="qrbox"></div><div class="qrbox"></div></div>
+      <div class="titleblock">
+        <div class="company">ZUBAIR MEDICINE COMPANY</div>
+        <div class="addr">Gujranwala road opposite Mexxico Piza near jinah chowk bypass HAFIZABAD</div>
+        <div class="ph">PH:- 0547-540737</div>
+        <div class="invword">I N V O I C E</div>
+      </div>
+      <div class="qrs"><div class="qrbox"></div><div class="qrbox"></div></div>
+    </div>
+
+    <div class="metatop">
+      <div class="msblock">
+        <div><b>M/S</b></div>
+        <div id="p_custCode">009- 0024</div>
+        <div id="p_custName" style="font-weight:bold;">DR IRFAN SB</div>
+        <div id="p_custAddr" style="font-weight:bold;">KOT LADHA</div>
+        <div id="p_custPhone" style="font-weight:bold;">0300 7412497</div>
+      </div>
+      <div class="metaright">
+        <div><span class="label">Inv. No. :</span> <b id="p_invNo">5821</b></div>
+        <div><span class="label">Inv. Date:</span> <b id="p_invDate">24/03/2026</b></div>
+        <div><span class="label">Page No :</span> <span id="p_pageNo">1 of 1</span></div>
+      </div>
+      <div class="taxrow">
+        <div class="tx1">Sale Tax No.: <span id="p_custSTN"></span></div>
+        <div class="tx2">CNIC No.: <span id="p_custCNIC">34103-0487517-1</span></div>
+        <div class="tx3"><span class="label">Salesman :</span> <span id="p_salesman">36</span></div>
+        <div class="tx1 row2" style="border-top:none;margin-top:0;padding-top:0;border-bottom:1px solid #000;padding-bottom:3px;">NTN No.: <span id="p_custNTN">E2487420</span></div>
+        <div class="tx2 row2" style="border-top:none;margin-top:0;padding-top:0;border-bottom:1px solid #000;padding-bottom:3px;">Licence No.: <span id="p_custLic">/ /</span></div>
+        <div class="tx3 row2" style="border-top:none;margin-top:0;padding-top:0;border-bottom:1px solid #000;padding-bottom:3px;"><span class="label">Sale Type:</span> <span id="p_saleType">1 Supply Sale</span></div>
+      </div>
+    </div>
+
+    <table class="itemstbl">
+      <thead>
+        <tr>
+          <th>Qty.</th><th>Bonus</th><th>Name of Item</th><th>Packing</th><th>Batch<br>No.</th><th>Exp.<br>Date</th>
+          <th>Rate</th><th>Gross<br>Amount</th><th>Sales<br>Tax</th><th>Add.<br>Tax</th><th>Dis.<br>%</th><th>Adv.<br>I.Tax</th><th>Total<br>Amount</th>
+        </tr>
+      </thead>
+      <tbody id="p_items"></tbody>
+      <tfoot>
+        <tr>
+          <td colspan="3" style="text-align:left;">Total of ASIAN CONTINENTAL</td>
+          <td colspan="2">Gross</td>
+          <td id="f_gross">4,250.00</td>
+          <td>Dis.%</td>
+          <td id="f_dis">425.00</td>
+          <td>S/Tax</td>
+          <td id="f_stax">0.00</td>
+          <td colspan="2">AdS/Tax 0.00</td>
+          <td class="totalline" id="f_total">3,825.00</td>
+        </tr>
+      </tfoot>
+    </table>
+    <div style="font-size:11px;margin-top:2px;">No of Items :- <b id="f_itemcount">1</b> &nbsp;&nbsp;&nbsp; Total Qty. :- <b id="f_qty">20</b></div>
+
+    <div class="netvalue">
+      <div>Add Tax US 236-H @ <span id="f_advrate">0.50</span> &nbsp; <span id="f_advamt">19.13</span></div>
+    </div>
+    <div class="netvalue" style="border-top:1px solid #000;padding-top:3px;">
+      <div>Total Net Value &nbsp; <span id="f_netvalue">3,844.00</span></div>
+    </div>
+    <div class="amtwords">. <span id="f_words">Three Thousand Eight Hundred Forty Four</span></div>
+
+    <div class="warranty">
+      <b>FORM 2A (See Rules 19 &amp; 30 ) Warranty under section 23(1) (i) of the</b><br>
+      <b>WARRANTY :-</b> I,M.ZUBAIR KHAWAR &amp; USAMA AMJAD, being a person resident in Pakistan carrying on business at Gujranwala road opposite Mexxico
+      Piza near jinah chowk bypass HAFIZABAD,under the name of ZUBAIR MEDICINE COMPANY, do hereby give this warranty that the durgs described in
+      this Invoice as sold by us do not contravene in any way the provision of section 23 of Drugs Act 1976.<br>
+      Note : (1) FOR DATED ITEM WE MUST BE INFORMED SIX MONTHS PRIOR TO EXPIRY<br>
+      &nbsp;&nbsp;&nbsp;(2) This warranty does not apply to Unani. Homeopathis and Bio Chamic systems of medicine and General Items, if any mentioned in this invoice/cash memo.<br>
+      &nbsp;&nbsp;&nbsp;(3) &lt;*&gt;STAR PRODUCT IS NOT WARRANTED
+    </div>
+
+    <div class="signrow">
+      <div class="sig"><div class="line">Checked By</div></div>
+      <div class="sig"><div class="line">Packed By</div></div>
+      <div class="forco">For <b>ZUBAIR MEDICINE COMPANY</b><br><br>____________________</div>
+    </div>
+
+    <div class="lastpage">Last Page of Invoice</div>
+  </div>
+</div>
+
+<script>
+const STORE_KEY = 'zubair_invoices_v1';
+const SEQ_KEY = 'zubair_invoice_seq';
+
+function fmt(n){ return (Math.round(n*100)/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+
+function numberToWords(num){
+  num = Math.round(num);
+  if(num===0) return 'Zero';
+  const ones=['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen'];
+  const tens=['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'];
+  function two(n){
+    if(n<20) return ones[n];
+    return tens[Math.floor(n/10)] + (n%10? ' '+ones[n%10]:'');
+  }
+  function three(n){
+    let s='';
+    if(n>=100){ s+= ones[Math.floor(n/100)]+' Hundred'; n=n%100; if(n) s+=' '; }
+    if(n>0) s+= two(n);
+    return s;
+  }
+  let crore=Math.floor(num/10000000); num%=10000000;
+  let lakh=Math.floor(num/100000); num%=100000;
+  let thousand=Math.floor(num/1000); num%=1000;
+  let rest=num;
+  let parts=[];
+  if(crore) parts.push(three(crore)+' Crore');
+  if(lakh) parts.push(three(lakh)+' Lakh');
+  if(thousand) parts.push(three(thousand)+' Thousand');
+  if(rest) parts.push(three(rest));
+  return parts.join(' ');
+}
+
+let items = [];
+
+function newItemRow(data){
+  data = data || {qty:'',bonus:'',name:'',packing:'1s',batch:'',exp:'',rate:'',dis:10};
+  return data;
+}
+
+function renderEditRows(){
+  const tbody = document.querySelector('#itemsEdit tbody');
+  tbody.innerHTML='';
+  items.forEach((it, idx)=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML = `
+      <td><input class="narrow" data-f="qty" data-i="${idx}" value="${it.qty}"></td>
+      <td><input class="narrow" data-f="bonus" data-i="${idx}" value="${it.bonus}"></td>
+      <td><input data-f="name" data-i="${idx}" value="${it.name}"></td>
+      <td><input class="narrow" data-f="packing" data-i="${idx}" value="${it.packing}"></td>
+      <td><input class="narrow" data-f="batch" data-i="${idx}" value="${it.batch}"></td>
+      <td><input class="narrow" data-f="exp" data-i="${idx}" value="${it.exp}" placeholder="MM/YYYY"></td>
+      <td><input class="narrow" data-f="rate" data-i="${idx}" value="${it.rate}"></td>
+      <td><input class="narrow" data-f="dis" data-i="${idx}" value="${it.dis}"></td>
+      <td><button class="rowbtn" data-del="${idx}">✕</button></td>
+    `;
+    tbody.appendChild(tr);
+  });
+  tbody.querySelectorAll('input').forEach(inp=>{
+    inp.addEventListener('input', e=>{
+      const i=e.target.dataset.i, f=e.target.dataset.f;
+      items[i][f]=e.target.value;
+      renderSheet();
+    });
+  });
+  tbody.querySelectorAll('[data-del]').forEach(btn=>{
+    btn.addEventListener('click', e=>{
+      items.splice(+e.target.dataset.del,1);
+      renderEditRows(); renderSheet();
+    });
+  });
+}
+
+function collectMeta(){
+  return {
+    invNo: document.getElementById('invNo').value,
+    invDate: document.getElementById('invDate').value,
+    pageNo: document.getElementById('pageNo').value,
+    salesman: document.getElementById('salesman').value,
+    saleType: document.getElementById('saleType').value,
+    custCode: document.getElementById('custCode').value,
+    custName: document.getElementById('custName').value,
+    custAddr: document.getElementById('custAddr').value,
+    custPhone: document.getElementById('custPhone').value,
+    custSTN: document.getElementById('custSTN').value,
+    custCNIC: document.getElementById('custCNIC').value,
+    custNTN: document.getElementById('custNTN').value,
+    custLic: document.getElementById('custLic').value
+  };
+}
+
+function dateDisplay(iso){
+  if(!iso) return '';
+  const [y,m,d]=iso.split('-');
+  return `${d}/${m}/${y}`;
+}
+
+function renderSheet(){
+  const m = collectMeta();
+  document.getElementById('p_custCode').textContent = m.custCode;
+  document.getElementById('p_custName').textContent = m.custName;
+  document.getElementById('p_custAddr').textContent = m.custAddr;
+  document.getElementById('p_custPhone').textContent = m.custPhone;
+  document.getElementById('p_invNo').textContent = m.invNo;
+  document.getElementById('p_invDate').textContent = dateDisplay(m.invDate);
+  document.getElementById('p_pageNo').textContent = m.pageNo;
+  document.getElementById('p_salesman').textContent = m.salesman;
+  document.getElementById('p_saleType').textContent = m.saleType;
+  document.getElementById('p_custSTN').textContent = m.custSTN;
+  document.getElementById('p_custCNIC').textContent = m.custCNIC;
+  document.getElementById('p_custNTN').textContent = m.custNTN;
+  document.getElementById('p_custLic').textContent = m.custLic || '/ /';
+
+  const tbody = document.getElementById('p_items');
+  tbody.innerHTML='';
+  let grossTotal=0, disTotal=0, qtyTotal=0, lineTotal=0;
+  const advRate = 0.50;
+  items.forEach(it=>{
+    const qty=parseFloat(it.qty)||0;
+    const rate=parseFloat(it.rate)||0;
+    const dis=parseFloat(it.dis)||0;
+    const gross=qty*rate;
+    const disAmt=gross*(dis/100);
+    const total=gross-disAmt;
+    grossTotal+=gross; disTotal+=disAmt; qtyTotal+=qty; lineTotal+=total;
+    const tr=document.createElement('tr');
+    tr.innerHTML = `
+      <td>${it.qty||''}</td><td>${it.bonus||''}</td>
+      <td class="itemname">${it.name||''}</td>
+      <td>${it.packing||''}</td><td>${it.batch||''}</td><td>${it.exp||''}</td>
+      <td>${rate?fmt(rate):''}</td>
+      <td>${gross?fmt(gross):''}</td>
+      <td></td><td></td>
+      <td>${it.dis||''}</td><td>${it.name?advRate.toFixed(2):''}</td>
+      <td>${total?fmt(total):''}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  document.getElementById('f_gross').textContent = fmt(grossTotal);
+  document.getElementById('f_dis').textContent = fmt(disTotal);
+  document.getElementById('f_stax').textContent = '0.00';
+  document.getElementById('f_total').textContent = fmt(lineTotal);
+  document.getElementById('f_itemcount').textContent = items.length;
+  document.getElementById('f_qty').textContent = qtyTotal;
+
+  const advAmt = lineTotal * (advRate/100);
+  const netValue = lineTotal + advAmt;
+  document.getElementById('f_advrate').textContent = advRate.toFixed(2);
+  document.getElementById('f_advamt').textContent = fmt(advAmt);
+  document.getElementById('f_netvalue').textContent = fmt(netValue);
+  document.getElementById('f_words').textContent = numberToWords(netValue) + (netValue%1?' and Paisa '+Math.round((netValue%1)*100):'');
+}
+
+function attachMetaListeners(){
+  ['invNo','invDate','pageNo','salesman','saleType','custCode','custName','custAddr','custPhone','custSTN','custCNIC','custNTN','custLic'].forEach(id=>{
+    document.getElementById(id).addEventListener('input', renderSheet);
+  });
+}
+
+function nextInvoiceNo(){
+  let seq = parseInt(localStorage.getItem(SEQ_KEY)||'5821',10);
+  seq += 1;
+  localStorage.setItem(SEQ_KEY, seq);
+  return String(seq);
+}
+
+function loadFreshForm(){
+  document.getElementById('invNo').value = nextInvoiceNo();
+  document.getElementById('invDate').value = new Date().toISOString().slice(0,10);
+  document.getElementById('pageNo').value = '1 of 1';
+  document.getElementById('salesman').value = '36';
+  document.getElementById('saleType').value = '1 Supply Sale';
+  document.getElementById('custCode').value='';
+  document.getElementById('custName').value='';
+  document.getElementById('custAddr').value='';
+  document.getElementById('custPhone').value='';
+  document.getElementById('custSTN').value='';
+  document.getElementById('custCNIC').value='';
+  document.getElementById('custNTN').value='';
+  document.getElementById('custLic').value='';
+  items = [newItemRow()];
+  renderEditRows();
+  renderSheet();
+}
+
+function getSaved(){
+  return JSON.parse(localStorage.getItem(STORE_KEY) || '[]');
+}
+function setSaved(list){
+  localStorage.setItem(STORE_KEY, JSON.stringify(list));
+}
+function renderSavedList(){
+  const list = getSaved();
+  const el = document.getElementById('savedList');
+  if(list.length===0){ el.innerHTML = '<div style="color:#888;">No saved invoices yet.</div>'; return; }
+  el.innerHTML='';
+  list.slice().reverse().forEach((inv)=>{
+    const realIdx = list.indexOf(inv);
+    const div=document.createElement('div');
+    div.innerHTML = `<span>#${inv.meta.invNo} — ${inv.meta.custName||'(no name)'} — ${dateDisplay(inv.meta.invDate)}</span>
+      <span><button data-load="${realIdx}">Open</button> <button data-del="${realIdx}" class="danger">Del</button></span>`;
+    el.appendChild(div);
+  });
+  el.querySelectorAll('[data-load]').forEach(b=>b.addEventListener('click', e=>{
+    const inv = getSaved()[+e.target.dataset.load];
+    loadInvoice(inv);
+  }));
+  el.querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click', e=>{
+    const list = getSaved();
+    list.splice(+e.target.dataset.del,1);
+    setSaved(list);
+    renderSavedList();
+  }));
+}
+
+function loadInvoice(inv){
+  const m = inv.meta;
+  Object.keys(m).forEach(k=>{ if(document.getElementById(k)) document.getElementById(k).value = m[k]; });
+  items = inv.items.map(it=>({...it}));
+  renderEditRows();
+  renderSheet();
+}
+
+function saveCurrentInvoice(){
+  const meta = collectMeta();
+  const list = getSaved();
+  list.push({meta, items: items.map(it=>({...it}))});
+  setSaved(list);
+  renderSavedList();
+}
+
+document.getElementById('addRow').addEventListener('click', ()=>{
+  items.push(newItemRow());
+  renderEditRows();
+  renderSheet();
+});
+document.getElementById('newBtn').addEventListener('click', ()=>{
+  if(items.some(it=>it.name) ) saveCurrentInvoice();
+  loadFreshForm();
+});
+document.getElementById('clearBtn').addEventListener('click', loadFreshForm);
+document.getElementById('printBtn').addEventListener('click', ()=>{
+  saveCurrentInvoice();
+  window.print();
+});
+
+attachMetaListeners();
+loadFreshForm();
+renderSavedList();
+
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=>{
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
+  });
+}
+</script>
+</body>
+</html>
